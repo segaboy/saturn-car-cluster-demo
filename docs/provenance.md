@@ -69,7 +69,7 @@ preserved outside Git at
 - MP4 SHA-256:
   `36cfd93c836bbe783ec5badcb6600a066ce1449fcf4dc43c4378151394dc0844`.
 - Receipt SHA-256:
-  `aaab4ec6f018b992f7fcd586d4a2768f120d9627322c10fd37e9e1d8f23abfa0`.
+  `ed1e8e8925bdd1f190337931fb95a7558b4f8d537e5977235e6aaf17add64d49`.
 
 `tools/game.py verify-capture` and FFmpeg stream probing both passed. The
 four-angle 0/120/240/356-degree visual inspection remained coherent. H.264

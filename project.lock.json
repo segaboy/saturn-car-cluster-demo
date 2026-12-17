@@ -68,6 +68,7 @@
     "worker_count": 8
   },
   "tested_capture": {
+    "game_code_revision": "27e4e3f75d7d98695c93fa869912cb988c27803a",
     "path_below_boothush_builds": "org.segaboy.saturn-car-cluster-demo/final-capture",
     "frame_count": 90,
     "native_frame_count": 90,
@@ -76,7 +77,12 @@
     "video_fps": 30,
     "video_codec": "h264",
     "video_sha256": "36cfd93c836bbe783ec5badcb6600a066ce1449fcf4dc43c4378151394dc0844",
-    "capture_receipt_sha256": "aaab4ec6f018b992f7fcd586d4a2768f120d9627322c10fd37e9e1d8f23abfa0",
+    "source_sha256": {
+      "src/main/demo.py": "06a616d20147f6e7b07f125b261326ef9ff3d3c1a7cdfd1c1e6a59f120c25695",
+      "src/shared/layout.py": "ffef595e85ded5089c079e2b27470339ffa40f3d76342189b8adc4c82228cfc5",
+      "src/workers/filter.py": "5699250b6d032f6113bfc783c05147ebcfcb5f0437ef67289732716ced4ccde2"
+    },
+    "capture_receipt_sha256": "ed1e8e8925bdd1f190337931fb95a7558b4f8d537e5977235e6aaf17add64d49",
     "ffprobe": "h264/yuv420p, 1280x720, 30/1, 90 frames, 3.0 seconds"
   }
 }
