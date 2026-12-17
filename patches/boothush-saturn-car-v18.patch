@@ -1,0 +1,585 @@
+diff --git a/docs/cli-reference.md b/docs/cli-reference.md
+index a93d3179ab7ac1cdaca9ff59a866cad6227b20ba..41b236fcbeaf930dd2b94d664c925daf0beb52e3 100644
+--- a/docs/cli-reference.md
++++ b/docs/cli-reference.md
+@@ -17,6 +17,14 @@ The [machine format](machines.md) adds runtime selection and two host APIs. The
+ 
+ The custom board scheduler compares exact clock fractions and reuses comparisons between processors that have not advanced. The [scheduler regression test](idea0002-operator-guide.md#guest-only-regression) checks dispatch order against a full scan, including ties and reset holds.
+ 
++For a custom board with an active player publication bus, add
++`--until-publication N` (1–3,600) to stop deterministically after the Nth frame.
++The run status is `publication_limit`, `requested_publications` records the
++limit and the exact `stop_boundary_ns` is retained. `--ticks` remains the hard
++dispatch ceiling. This is mutually exclusive with `--until-us`. Python callers
++use `BootHush.run(..., until_publication=N)`; the C host observes the same
++publications through `bh_board_run_until` and `bh_board_read_rgb24`.
++
+ The [capture guide](headless-capture.md) describes bounded, indexed NES and Mac frame series. The NES profile provides a filtered execution witness, while the Mac profile has opt-in [keyboard](mac-keyboard.md) fault injection and keyboard and display witnesses. The small [scenario comparison helper](scenario-comparison.md) compares explicitly mapped captured values and guest times.
+ 
+ Other Windows applications can embed that same core using the experimental [NES C library and API](nes-api.md). The build installs a DLL, C header and CMake package; an independent consumer example is included.
+diff --git a/scripts/generate_idea0002_lock_artifacts.py b/scripts/generate_idea0002_lock_artifacts.py
+index dd9c35b92d755f9048ede6546c93d2fc48afc792..af25627c07e8df4fe2f39418fb7cf0125bb8a8d2 100644
+--- a/scripts/generate_idea0002_lock_artifacts.py
++++ b/scripts/generate_idea0002_lock_artifacts.py
+@@ -147,7 +147,7 @@ def generate(lock_path: Path, out_prefix: Path):
+         "helper_compositor", "helper_mixer",
+     }
+     rows = []
+-    generic = lock["board_id"] in {f"idea0002-full-v{v}" for v in range(11, 18)}
++    generic = lock["board_id"] in {f"idea0002-full-v{v}" for v in range(11, 19)}
+     for inst in lock["instances"]:
+         if inst.get("disabled"):
+             continue
+diff --git a/scripts/generate_idea0002_v18.py b/scripts/generate_idea0002_v18.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..df8dda48c1c8d1fe23d9338db741e1b8bf9c97c1
+--- /dev/null
++++ b/scripts/generate_idea0002_v18.py
+@@ -0,0 +1,144 @@
++#!/usr/bin/env python3
++"""Derive the v18 eight-SH-2 shared-RAM board from immutable v17."""
++import argparse
++import json
++from pathlib import Path
++import subprocess
++import tempfile
++
++from generate_idea0002_lock_artifacts import ROOT, generate
++
++BOARDS = ROOT / "boards"
++SOURCE = "idea0002-full-v17"
++BOARD = "idea0002-full-v18"
++CATALOG = "catalog-v18.json"
++RAM = "saturn.work_ram_high_1m"
++BASE = 0x06000000
++CPUS = [
++    "saturn.cpu_sh2_master",
++    "saturn.cpu_sh2_slave",
++    "board.saturn_sh2_cpu_2",
++    "board.saturn_sh2_cpu_3",
++    "board.saturn_sh2_cpu_4",
++    "board.saturn_sh2_cpu_5",
++    "board.saturn_sh2_cpu_6",
++    "board.saturn_sh2_cpu_7",
++]
++
++
++def build():
++    selection = json.loads((BOARDS / f"{SOURCE}.selection.json").read_text(encoding="utf-8"))
++    old = json.loads((BOARDS / f"{SOURCE}.lock.json").read_text(encoding="utf-8"))
++    if (selection["catalog_path"] != "catalog-v17.json" or selection["guest_abi"]["version"] != 17 or
++            old["lock_sha256"] != "ccd62e0b46571c147eb3a003a2752845d5a98f9e26393ccba72623d0a9082c54"):
++        raise ValueError("Expected the immutable v17 board and catalog")
++    catalog = json.loads((BOARDS / selection["catalog_path"]).read_text(encoding="utf-8"))
++    catalog["catalog_version"] = "18.0"
++    selection.update(
++        board_id=BOARD,
++        catalog_path=CATALOG,
++        description="IDEA-0002 v18 eight-SH-2 developer cluster sharing the complete Saturn high work RAM",
++    )
++    selection["guest_abi"].update(
++        version=18,
++        sh2_cluster_cpu_ids=CPUS,
++        sh2_cluster_ram_base=BASE,
++        sh2_cluster_shared_bytes=1 << 20,
++    )
++
++    for window in selection["address_maps"]:
++        if window["master_id"] == "saturn.cpu_sh2_slave" and window["target_id"] == RAM:
++            window["target_offset"] = 0
++            window["size"] = 1 << 20
++            window["notes"] = "Full 1 MiB Saturn High Work RAM for the v18 shared eight-SH-2 cluster"
++            break
++    else:
++        raise ValueError("Missing Saturn secondary CPU aperture")
++
++    for index, cpu_id in enumerate(CPUS[2:], start=2):
++        selection["helpers"].append({
++            "backend_kind": "sh2_core",
++            "bus_width_bits": 32,
++            "clock_hz": 28636360,
++            "endianness": "big",
++            "fidelity_notes": (
++                f"Developer-defined HD6417604-class SH-2 socket {index + 1} of 8 sharing Saturn Work RAM. "
++                "It models instruction-boundary software execution, not an eight-CPU physical Saturn."
++            ),
++            "hardware_reference": "Virtual Saturn-revision SH-2 expansion socket",
++            "instance_id": cpu_id,
++            "is_subfunction": False,
++            "model": f"Hitachi SH-2 Cluster CPU {index + 1}",
++            "parent_id": "board",
++            "requires": [RAM],
++            "reset_vector_address": BASE,
++            "revision": "HD6417604",
++            "role": "sub_cpu",
++            "timing_model": "instruction_boundary",
++            "toolchain_contract": "boothush-asmsh4-v1",
++        })
++        selection["address_maps"].append({
++            "allowed_widths": [1, 2, 4],
++            "base": BASE,
++            "exec": True,
++            "master_id": cpu_id,
++            "notes": "Shared 1 MiB Saturn High Work RAM",
++            "read": True,
++            "size": 1 << 20,
++            "target_id": RAM,
++            "target_offset": 0,
++            "wait_states": 0,
++            "write": True,
++        })
++        selection["routes"].append({
++            "from_id": cpu_id,
++            "kind": "memory_bus",
++            "protocol": "sh2_shared_ram",
++            "route_id": f"route.v18_{cpu_id.replace('.', '_')}_ram",
++            "to_id": RAM,
++            "wait_states": 0,
++            "width_bits": 32,
++        })
++    return catalog, selection
++
++
++def materialize(executable, directory):
++    catalog, board = build()
++    prefix = directory / BOARD
++    selection = prefix.with_suffix(".selection.json")
++    for path, document in ((directory / CATALOG, catalog), (selection, board)):
++        path.write_text(json.dumps(document, sort_keys=True, indent=2) + "\n",
++                        encoding="utf-8", newline="\n")
++    lock = prefix.with_suffix(".lock.json")
++    subprocess.run([str(executable), "--board-resolve", str(selection), "--output", str(lock)],
++                   check=True, timeout=30, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
++    generate(lock, prefix)
++
++
++def main():
++    parser = argparse.ArgumentParser(description=__doc__)
++    parser.add_argument("--boothush", type=Path, required=True)
++    parser.add_argument("--out-dir", type=Path, default=BOARDS)
++    parser.add_argument("--check", action="store_true")
++    args = parser.parse_args()
++    with tempfile.TemporaryDirectory() as temporary:
++        stage = Path(temporary)
++        materialize(args.boothush.resolve(), stage)
++        missing = []
++        for source in sorted(stage.iterdir()):
++            destination = args.out_dir / source.name
++            if not destination.exists():
++                if not args.check:
++                    missing.append((source, destination))
++                continue
++            if not destination.is_file() or source.read_text(encoding="utf-8") != destination.read_text(encoding="utf-8"):
++                raise SystemExit(f"Missing or different artifact {destination}. Existing locks are immutable.")
++        if missing:
++            args.out_dir.mkdir(parents=True, exist_ok=True)
++            for source, destination in missing:
++                with destination.open("xb") as output:
++                    output.write(source.read_bytes())
++
++
++if __name__ == "__main__":
++    main()
+diff --git a/sdk/boothush.py b/sdk/boothush.py
+index 7c000e026171f73acec60613a02a596bd56e11c4..88506f0ce02f719bfe93e119a324002e12cac79f 100644
+--- a/sdk/boothush.py
++++ b/sdk/boothush.py
+@@ -133,15 +133,21 @@ class BootHush(CartridgeSDK):
+         return manifest
+ 
+     def run(self, machine, images, *, ticks, timeout_ms=10000, until_us=None,
++            until_publication=None,
+             replay=None, evidence=None, video_fps=None, inspect=(), strict_full=False):
+         """Run headlessly with a required tick ceiling and a wall timeout."""
+         if type(timeout_ms) is not int or not 1 <= timeout_ms <= 3600000:
+             raise ValueError("timeout_ms must be an integer in 1..3600000")
+         if type(ticks) is not int or not 1 <= ticks < 2 ** 63:
+             raise ValueError("ticks must be an integer in 1..2**63-1")
++        if until_us is not None and until_publication is not None:
++            raise ValueError("until_us and until_publication are mutually exclusive")
++        if until_publication is not None and (type(until_publication) is not int or
++                                               not 1 <= until_publication <= 3600):
++            raise ValueError("until_publication must be an integer in 1..3600")
+         args = ["--machine", "custom", "--board", machine, "--images", images,
+                 "--ticks", ticks, "--timeout-ms", timeout_ms]
+-        for flag, value in (("--until-us", until_us), ("--input", replay),
++        for flag, value in (("--until-us", until_us), ("--until-publication", until_publication), ("--input", replay),
+                             ("--evidence", evidence), ("--video-fps", video_fps)):
+             if value is not None:
+                 args.extend((flag, value))
+diff --git a/src/board_machine.cpp b/src/board_machine.cpp
+index e779f9131a7442ddc99be579f91fb63409dbc873..ec7ecda50c7b6f045233ed9b674e770008993dba 100644
+--- a/src/board_machine.cpp
++++ b/src/board_machine.cpp
+@@ -277,7 +277,7 @@ struct Assembly {
+     // and CPU boards independent of the game's display stack.
+     bool display_group() {
+         const int version = static_cast<int>(base.at("guest_abi").at("version").as_int());
+-        if (!automatic || version < 10 || version > 17) return false;
++        if (!automatic || version < 10 || version > 18) return false;
+         static const Ids sockets{"ps1_gpu", "pvr2_display", "pvr2_ta", "ps1_gte", "n64_rsp_scalar",
+                                  "jaguar_gpu", "sega32x_vdp_direct", "saturn_vdp1", "saturn_vdp2"};
+         const bool needed = std::any_of(selected.begin(), selected.end(), [&](const auto &id) {
+diff --git a/src/board_resolver.cpp b/src/board_resolver.cpp
+index f4e4b2a10ca447e64e07d4ca330f28fcc644b6a8..bb0987973bd94035f74d076a8dd5c171da5a9d47 100644
+--- a/src/board_resolver.cpp
++++ b/src/board_resolver.cpp
+@@ -284,7 +284,7 @@ bool validate_play_video(ResolveReport &r, const JsonValue &lock,
+     };
+     if (layered) {
+         if (!pvr_enabled || !abi.at("version").is_int() ||
+-            abi.at("version").as_int() < 11 || abi.at("version").as_int() > 17 ||
++            abi.at("version").as_int() < 11 || abi.at("version").as_int() > 18 ||
+             !number(abi, "pvr2_base", pvr_base) ||
+             !number(abi, "arm60_vram_base", shared) || !number(abi, "st018_vram_base", shared) ||
+             !number(abi, "st018_vram_size", 8 << 20)) {
+@@ -578,13 +578,15 @@ bool validate_auxiliary(ResolveReport &r, const JsonValue &lock,
+             make_error(r, "invalid_sh2_pair", "missing SH-2 pair or shared donor bank", {primary, secondary, bank});
+             return false;
+         }
++        const bool expanded_saturn = version >= 18 && donor == "saturn";
+         if (!window(primary, bank, base, 0, size, true, true, {1, 2, 4}) ||
+-            !window(secondary, bank, base, page, page, true, true, {1, 2, 4}) ||
++            !window(secondary, bank, base, expanded_saturn ? 0 : page,
++                    expanded_saturn ? size : page, true, true, {1, 2, 4}) ||
+             !wire(primary, bank, "memory_bus", "sh2_shared_ram", 32) ||
+             !wire(secondary, bank, "memory_bus", "sh2_shared_ram", 32)) return false;
+     }
+     if (version < 13 && !abi.has("rsp_imem_base") && !abi.has("jaguar_gpu_ram_base")) return true;
+-    if ((version < 13 || version > 17) || !field(abi, "rsp_imem_base", 0) || !field(abi, "rsp_dmem_base", 0x1000) ||
++    if ((version < 13 || version > 18) || !field(abi, "rsp_imem_base", 0) || !field(abi, "rsp_dmem_base", 0x1000) ||
+         !field(abi, "vr4300_sp_dmem", 0x04000000) || !field(abi, "vr4300_sp_status", 0x04040010) ||
+         !field(abi, "jaguar_gpu_ram_base", 0xf03000) || !field(abi, "jaguar_gpu_regs", 0xf02100) ||
+         !field(abi, "coprocessor_exchange_offset", 0xf00) ||
+@@ -791,8 +793,42 @@ bool validate_auxiliary(ResolveReport &r, const JsonValue &lock,
+         make_error(r, "invalid_display_mode", "invalid VDP2 background for PVR2", {vdp2});
+         return false;
+     }
+-    return wire(vdp2, bitmap, "memory_bus", "saturn_vdp2_words", 16) &&
+-           wire(vdp2, "dreamcast.pvr2_clx2", "video_scanout", "saturn_vdp2_bgr555_background", 16);
++    if (!wire(vdp2, bitmap, "memory_bus", "saturn_vdp2_words", 16) ||
++        !wire(vdp2, "dreamcast.pvr2_clx2", "video_scanout", "saturn_vdp2_bgr555_background", 16)) return false;
++    if (version < 18) return true;
++
++    constexpr auto bank = "saturn.work_ram_high_1m";
++    const std::vector<std::string> cpus = {
++        "saturn.cpu_sh2_master", "saturn.cpu_sh2_slave",
++        "board.saturn_sh2_cpu_2", "board.saturn_sh2_cpu_3",
++        "board.saturn_sh2_cpu_4", "board.saturn_sh2_cpu_5",
++        "board.saturn_sh2_cpu_6", "board.saturn_sh2_cpu_7",
++    };
++    const bool cluster_helpers_installed = std::any_of(
++        cpus.begin() + 2, cpus.end(),
++        [&](const std::string &id) { return instances.find(id) != instances.end(); });
++    if (!cluster_helpers_installed) return true;
++    const auto &cluster_ids = abi.at("sh2_cluster_cpu_ids");
++    if (!cluster_ids.is_array() || cluster_ids.as_array().size() != cpus.size() ||
++        !field(abi, "sh2_cluster_ram_base", base) || !field(abi, "sh2_cluster_shared_bytes", 1 << 20)) {
++        make_error(r, "invalid_sh2_cluster", "invalid eight-SH-2 cluster ABI");
++        return false;
++    }
++    for (size_t i = 0; i < cpus.size(); ++i) {
++        if (cluster_ids.as_array().at(i).as_string() != cpus[i]) {
++            make_error(r, "invalid_sh2_cluster", "eight-SH-2 cluster order does not match the v18 ABI");
++            return false;
++        }
++        if (!active(cpus[i], "sh2_core") ||
++            instances.at(cpus[i])->at("endianness").as_string() != "big" ||
++            !field(*instances.at(cpus[i]), "reset_vector_address", base) ||
++            !window(cpus[i], bank, base, 0, 1 << 20, true, true, {1, 2, 4}) ||
++            !wire(cpus[i], bank, "memory_bus", "sh2_shared_ram", 32)) {
++            make_error(r, "invalid_sh2_cluster", "missing eight-SH-2 cluster aperture", {cpus[i], bank});
++            return false;
++        }
++    }
++    return true;
+ }
+ 
+ } // namespace
+diff --git a/src/custom_board.cpp b/src/custom_board.cpp
+index 229f4e19948b375cbdc5fb0dce4cd731ef48a6dd..79d82f9062ad3a5f94ac91e604d3ff1d194d8fd1 100644
+--- a/src/custom_board.cpp
++++ b/src/custom_board.cpp
+@@ -3279,7 +3279,8 @@ public:
+ 
+     // Deterministic exact rational multi-clock execution loop.
+     uint64_t steps_completed = 0, boundary_ns = 0;
+-    std::string run(uint64_t max_ticks, uint32_t timeout_ms, uint64_t until_us) {
++    std::string run(uint64_t max_ticks, uint32_t timeout_ms, uint64_t until_us,
++                    uint64_t until_publication = 0) {
+         std::vector<ExtraCpu *> active;
+         for (auto *cpu : extra_cpu_order) if (cpu->active) active.push_back(cpu);
+         BoardScheduler scheduler;
+@@ -3421,6 +3422,10 @@ public:
+             if (external) gates_changed = true;
+             else scheduler.refresh();
+             if (fault.active) return "bus_fault";
++            if (until_publication && play_frames >= until_publication) {
++                boundary_ns = last_publish_ns;
++                return "publication_limit";
++            }
+             if (cpu_6507_active && cpu_6507.faulted) {
+                 trigger_fault(cpu_6507.fault_reason ? cpu_6507.fault_reason : "cpu_fault", cpu_6507_id, cpu_6507_id,
+                               cpu_6507_id, "exec", "6507 execution fault", cpu_6507.instruction_pc, cpu_6507.fault_address,
+@@ -3645,6 +3650,7 @@ static int run_custom_board(int argc, const char *const *argv) {
+     std::string board_path, images_path, input_path, evidence_dir;
+     uint64_t ticks = 10000;
+     uint64_t until_us = 0;
++    uint64_t until_publication = 0;
+     uint32_t timeout_ms = 10000;
+     uint32_t video_fps = 0;
+     bool strict_full = false;
+@@ -3676,6 +3682,13 @@ static int run_custom_board(int argc, const char *const *argv) {
+                 return 2;
+             }
+         }
++        else if (arg == "--until-publication" && i + 1 < argc) {
++            if (until_publication ||
++                !parse_board_number(argv[++i], until_publication, 3600) || !until_publication) {
++                print_error_json("invalid_arguments", "supply --until-publication once, in 1..3600");
++                return 2;
++            }
++        }
+         else if ((arg == "--ticks" || arg == "--timeout-ms" || arg == "--video-fps") && i + 1 < argc) {
+             uint64_t parsed = 0;
+             const uint64_t maximum = arg == "--ticks" ? INT64_MAX : arg == "--timeout-ms" ? 3600000 : 60;
+@@ -3727,6 +3740,10 @@ static int run_custom_board(int argc, const char *const *argv) {
+         return 2;
+     }
+     const bool track_activity = dashboard || capture_panel || !activity_json.empty();
++    if (until_us && until_publication) {
++        print_error_json("invalid_arguments", "--until-us and --until-publication are mutually exclusive");
++        return 2;
++    }
+     if ((dashboard && !window_requested) || (capture_panel && window_requested) ||
+         (!panel_frames.empty() && !video_fps) || (!labels.empty() && !track_activity)) {
+         print_error_json("invalid_arguments",
+@@ -3750,7 +3767,8 @@ static int run_custom_board(int argc, const char *const *argv) {
+         ((stem_seconds || video_fps) && evidence_dir.empty()) || inspect_specs.size() > 128 || overlays.size() > 128) {
+         print_error_json("invalid_arguments",
+                          "usage: --machine custom --board LOCK.json --images IMAGES.json [--input REPLAY.json] "
+-                         "--ticks N --timeout-ms N [--look-controls] [--evidence DIR [--long-audio|--extended-audio]] [--mute-audio ID] [--overlay BANK:OFF:HEX]");
++                         "--ticks N --timeout-ms N [--until-publication N] [--look-controls] "
++                         "[--evidence DIR [--long-audio|--extended-audio]] [--mute-audio ID] [--overlay BANK:OFF:HEX]");
+         return 2;
+     }
+ 
+@@ -3944,10 +3962,15 @@ static int run_custom_board(int argc, const char *const *argv) {
+         machine.activity_view = &window;
+         window.activity(machine.activity_frame(0));
+     }
+-    std::string stop_status = machine.run(ticks, timeout_ms, until_us);
++    if (until_publication && !machine.play_bus) {
++        print_error_json("invalid_arguments", "--until-publication requires an active player publication bus");
++        return 2;
++    }
++    std::string stop_status = machine.run(ticks, timeout_ms, until_us, until_publication);
+     if (machine.streaming && !stream_board_audio(machine, machine.monitor, machine.monitor.error, true))
+         stop_status = "stream_fault";
+-    int exit_code = (stop_status == (until_us ? "guest_time_limit" : "tick_limit") ||
++    int exit_code = (stop_status == (until_us ? "guest_time_limit" :
++                                    until_publication ? "publication_limit" : "tick_limit") ||
+                      stop_status == "window_closed") ? 0 : 1;
+ 
+     // Sidecars stay outside the deterministic manifest. Preserve the last
+@@ -3994,6 +4017,11 @@ static int run_custom_board(int argc, const char *const *argv) {
+         manifest["ticks_completed"] = machine.steps_completed;
+         if (machine.boundary_ns) manifest["stop_boundary_ns"] = machine.boundary_ns;
+     }
++    if (until_publication) {
++        manifest["requested_publications"] = static_cast<int64_t>(until_publication);
++        manifest["ticks_completed"] = machine.steps_completed;
++        if (machine.boundary_ns) manifest["stop_boundary_ns"] = machine.boundary_ns;
++    }
+     manifest["exit_code"] = exit_code;
+     manifest["execution_scope"] = vr.validation_summary.at("full_board_runnable").as_bool(false)
+                                       ? "full_board"
+diff --git a/tests/test_idea0002_v18_contract.py b/tests/test_idea0002_v18_contract.py
+new file mode 100644
+index 0000000000000000000000000000000000000000..9452166dbaf7c29b0a0977e2cdd05f12d20ac410
+--- /dev/null
++++ b/tests/test_idea0002_v18_contract.py
+@@ -0,0 +1,125 @@
++"""Reproducible v18 shared-memory eight-SH-2 cluster contract."""
++import json
++import os
++from pathlib import Path
++import subprocess
++import sys
++import tempfile
++import unittest
++
++from test_idea0002_board import ROOT, run_bh
++
++
++BOARDS = ROOT / "boards"
++ID = "idea0002-full-v18"
++LOCK = BOARDS / f"{ID}.lock.json"
++PRIOR = BOARDS / "idea0002-full-v17.lock.json"
++DIGEST = "5fc0c48181e73b6df87995b4cf8775822123087939ff4d2e3d3a6aeb0111035c"
++RAM = "saturn.work_ram_high_1m"
++CPUS = [
++    "saturn.cpu_sh2_master",
++    "saturn.cpu_sh2_slave",
++    "board.saturn_sh2_cpu_2",
++    "board.saturn_sh2_cpu_3",
++    "board.saturn_sh2_cpu_4",
++    "board.saturn_sh2_cpu_5",
++    "board.saturn_sh2_cpu_6",
++    "board.saturn_sh2_cpu_7",
++]
++
++
++class V18Sh2ClusterTests(unittest.TestCase):
++    def test_regenerate_and_validate(self):
++        subprocess.run(
++            [sys.executable, "-B", ROOT / "scripts/generate_idea0002_v18.py",
++             "--boothush", os.environ["BOOTHUSH_EXE"], "--check"],
++            check=True, timeout=40, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
++        lock = json.loads(LOCK.read_bytes())
++        prior = json.loads(PRIOR.read_bytes())
++        self.assertEqual(lock["lock_sha256"], DIGEST)
++        self.assertEqual(lock["guest_abi"], {
++            **prior["guest_abi"],
++            "version": 18,
++            "sh2_cluster_cpu_ids": CPUS,
++            "sh2_cluster_ram_base": 0x06000000,
++            "sh2_cluster_shared_bytes": 1 << 20,
++        })
++        self.assertEqual(lock["routes"][:-6], prior["routes"])
++        instances = {item["instance_id"]: item for item in lock["instances"]}
++        prior_instances = {item["instance_id"]: item for item in prior["instances"]}
++        self.assertEqual(
++            {cpu_id: item for cpu_id, item in instances.items() if cpu_id not in CPUS[2:]},
++            prior_instances)
++        self.assertEqual(set(CPUS[2:]) & set(instances), set(CPUS[2:]))
++
++        prior_slave = next(
++            window for window in prior["address_maps"]
++            if window["master_id"] == "saturn.cpu_sh2_slave" and window["target_id"] == RAM)
++        current_slave = next(
++            window for window in lock["address_maps"]
++            if window["master_id"] == "saturn.cpu_sh2_slave" and window["target_id"] == RAM)
++        self.assertEqual((prior_slave["target_offset"], prior_slave["size"]), (0x10000, 0x10000))
++        self.assertEqual((current_slave["target_offset"], current_slave["size"]), (0, 1 << 20))
++        prior_maps = [
++            {**window, **({"target_offset": 0, "size": 1 << 20,
++                            "notes": "Full 1 MiB Saturn High Work RAM for the v18 shared eight-SH-2 cluster"}
++                           if window == prior_slave else {})}
++            for window in prior["address_maps"]
++        ]
++        self.assertEqual(lock["address_maps"][:-6], prior_maps)
++        for cpu_id, window, route in zip(CPUS[2:], lock["address_maps"][-6:], lock["routes"][-6:]):
++            self.assertEqual(
++                (window["master_id"], window["target_id"], window["base"], window["size"]),
++                (cpu_id, RAM, 0x06000000, 1 << 20))
++            self.assertEqual((route["from_id"], route["to_id"], route["protocol"]),
++                             (cpu_id, RAM, "sh2_shared_ram"))
++
++        code, out, error = run_bh("--board-validate", LOCK)
++        self.assertEqual(code, 0, (out + error)[:1000])
++        counts = json.loads(out)["summary"]["counts"]
++        self.assertEqual(
++            (counts["total_instances"], counts["implemented_instances"],
++             counts["implemented_processors"]),
++            (260, 235, 46))
++        ledger = json.loads((BOARDS / f"{ID}.ledger.json").read_bytes())
++        self.assertEqual(
++            {row["instance_id"] for row in ledger["rows"]
++             if row["instance_id"] in CPUS[2:]},
++            set(CPUS[2:]))
++
++    def reject(self, mutate, expected):
++        selection = json.loads((BOARDS / f"{ID}.selection.json").read_bytes())
++        selection["catalog_path"] = str(BOARDS / "catalog-v18.json")
++        mutate(selection)
++        with tempfile.TemporaryDirectory(dir=os.environ.get("BOOTHUSH_TEST_TMP")) as temporary:
++            source = Path(temporary) / "selection.json"
++            target = Path(temporary) / "lock.json"
++            source.write_text(json.dumps(selection), encoding="utf-8")
++            code, out, error = run_bh("--board-resolve", source, "--output", target)
++            self.assertEqual(code, 2, (out + error)[:1000])
++            self.assertEqual(json.loads(out)["error_code"], expected)
++            self.assertFalse(target.exists())
++
++    def test_rejects_an_incomplete_cluster(self):
++        self.reject(lambda document: document["address_maps"].pop(), "invalid_sh2_cluster")
++        self.reject(lambda document: document["routes"].pop(), "invalid_sh2_cluster")
++        self.reject(lambda document: document["guest_abi"].update(sh2_cluster_shared_bytes=512 << 10),
++                    "invalid_sh2_cluster")
++
++    def test_v18_display_subset_does_not_require_cluster_helpers(self):
++        with tempfile.TemporaryDirectory(dir=os.environ.get("BOOTHUSH_TEST_TMP")) as temporary:
++            machine = Path(temporary) / "display.bhm"
++            machine.write_text(json.dumps({
++                "schema_version": "boothush.machine.v1",
++                "base": str(LOCK),
++                "hardware": ["3do.cpu_arm60", "ps1.gpu"],
++                "boot_cpu": "3do.cpu_arm60",
++            }), encoding="utf-8")
++            code, out, error = run_bh("--board-validate", machine)
++            self.assertEqual(code, 0, (out + error)[:1000])
++            supported = set(json.loads(out)["summary"]["supported_instance_ids"])
++            self.assertNotIn("board.saturn_sh2_cpu_2", supported)
++
++
++if __name__ == "__main__":
++    unittest.main()
+diff --git a/tests/test_machine_player.py b/tests/test_machine_player.py
+index 7862ef2ecbeaf942c7c609d982fd46894946e858..1ded72a031e7c4b19c08117d8e8e913c1555ed01 100644
+--- a/tests/test_machine_player.py
++++ b/tests/test_machine_player.py
+@@ -52,7 +52,8 @@ class MachinePlayerTests(unittest.TestCase):
+         self.assertEqual(rc, expected, (out + err)[:1200])
+         return json.loads(out)
+ 
+-    def execute(self, *args, board=None, code=PROGRAM, buttons=0x2E0, expected=0):
++    def execute(self, *args, board=None, code=PROGRAM, buttons=0x2E0, expected=0,
++                until_us=40000):
+         (self.root / "guest.bin").write_bytes(code)
+         image = dict(path="guest.bin", sha256=sha256(code).hexdigest(), cpu_id=CPU,
+                      target_id=RAM, offset=512, entry_pc=512)
+@@ -63,9 +64,10 @@ class MachinePlayerTests(unittest.TestCase):
+             dict(time_ns=6000, device_id="board.play_controls", pin="buttons", value=0x11C),
+             dict(time_ns=50000000, device_id=PORT, pin="buttons", value=0),
+         ]})
++        stop = ("--until-us", str(until_us)) if until_us is not None else ()
+         return self.invoke(expected, "--machine", "custom", "--board", board or self.machine,
+                            "--images", images, "--input", schedule, "--ticks", 100000,
+-                           "--until-us", 40000, "--timeout-ms", 5000,
++                           *stop, "--timeout-ms", 5000,
+                            "--inspect-bank", f"{RAM}:{OFFSET}:2", *args)
+ 
+     def test_two_frames_and_latched_inputs(self):
+@@ -113,6 +115,16 @@ class MachinePlayerTests(unittest.TestCase):
+             payload = (frames / sample["file"]).read_bytes()
+             self.assertEqual(payload[px:px + 3], bytes.fromhex(color))
+ 
++    def test_stop_at_first_publication(self):
++        result = self.execute(
++            "--evidence", self.root / "first-frame", "--until-publication", "1",
++            until_us=None)
++        self.assertEqual(result["status"], "publication_limit")
++        self.assertEqual(result["requested_publications"], 1)
++        self.assertEqual(result["video"]["published_frames"], 1)
++        self.assertLess(result["ticks_completed"], 100000)
++        self.assertTrue((self.root / "first-frame" / "frame.ppm").is_file())
++
+     @unittest.skipUnless(os.environ.get("BOOTHUSH_BOARD_LIBRARY"), "set BOOTHUSH_BOARD_LIBRARY for C ABI parity")
+     def test_host_steps_match_cli(self):
+         import ctypes as c
+diff --git a/tests/test_machine_sdk.py b/tests/test_machine_sdk.py
+index 1dda755fa6eb781a19a5b4292464f6586ebd11f9..25a133157e8336752e09c12093d7d8c2e538951e 100644
+--- a/tests/test_machine_sdk.py
++++ b/tests/test_machine_sdk.py
+@@ -111,6 +111,10 @@ class MachineSDKTests(unittest.TestCase):
+         for bounds in ({"ticks": 0}, {"ticks": 1, "timeout_ms": 0}, {"ticks": 2**63}):
+             with self.subTest(bounds=bounds), self.assertRaises(ValueError):
+                 self.bh.run(self.board, self.images, **bounds)
++        with self.assertRaises(ValueError):
++            self.bh.run(self.board, self.images, ticks=1, until_publication=0)
++        with self.assertRaises(ValueError):
++            self.bh.run(self.board, self.images, ticks=1, until_us=1, until_publication=1)
+ 
+     def test_existing_lock_guest_time_cap_and_evidence(self):
+         base = ROOT / "boards" / "idea0002-full-v10.lock.json"

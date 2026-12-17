@@ -1,0 +1,379 @@
+{
+  "address_maps": [
+    {
+      "allowed_widths": [
+        1,
+        2,
+        4
+      ],
+      "base": 100663296,
+      "exec": true,
+      "master_id": "saturn.cpu_sh2_master",
+      "read": true,
+      "size": 1048576,
+      "target_id": "saturn.work_ram_high_1m",
+      "target_offset": 0,
+      "wait_states": 0,
+      "write": true
+    },
+    {
+      "allowed_widths": [
+        1,
+        2,
+        4
+      ],
+      "base": 100663296,
+      "exec": true,
+      "master_id": "saturn.cpu_sh2_slave",
+      "read": true,
+      "size": 1048576,
+      "target_id": "saturn.work_ram_high_1m",
+      "target_offset": 0,
+      "wait_states": 0,
+      "write": true
+    },
+    {
+      "allowed_widths": [
+        1,
+        2,
+        4
+      ],
+      "base": 100663296,
+      "exec": true,
+      "master_id": "board.saturn_sh2_cpu_2",
+      "read": true,
+      "size": 1048576,
+      "target_id": "saturn.work_ram_high_1m",
+      "target_offset": 0,
+      "wait_states": 0,
+      "write": true
+    },
+    {
+      "allowed_widths": [
+        1,
+        2,
+        4
+      ],
+      "base": 100663296,
+      "exec": true,
+      "master_id": "board.saturn_sh2_cpu_3",
+      "read": true,
+      "size": 1048576,
+      "target_id": "saturn.work_ram_high_1m",
+      "target_offset": 0,
+      "wait_states": 0,
+      "write": true
+    },
+    {
+      "allowed_widths": [
+        1,
+        2,
+        4
+      ],
+      "base": 100663296,
+      "exec": true,
+      "master_id": "board.saturn_sh2_cpu_4",
+      "read": true,
+      "size": 1048576,
+      "target_id": "saturn.work_ram_high_1m",
+      "target_offset": 0,
+      "wait_states": 0,
+      "write": true
+    },
+    {
+      "allowed_widths": [
+        1,
+        2,
+        4
+      ],
+      "base": 100663296,
+      "exec": true,
+      "master_id": "board.saturn_sh2_cpu_5",
+      "read": true,
+      "size": 1048576,
+      "target_id": "saturn.work_ram_high_1m",
+      "target_offset": 0,
+      "wait_states": 0,
+      "write": true
+    },
+    {
+      "allowed_widths": [
+        1,
+        2,
+        4
+      ],
+      "base": 100663296,
+      "exec": true,
+      "master_id": "board.saturn_sh2_cpu_6",
+      "read": true,
+      "size": 1048576,
+      "target_id": "saturn.work_ram_high_1m",
+      "target_offset": 0,
+      "wait_states": 0,
+      "write": true
+    },
+    {
+      "allowed_widths": [
+        1,
+        2,
+        4
+      ],
+      "base": 100663296,
+      "exec": true,
+      "master_id": "board.saturn_sh2_cpu_7",
+      "read": true,
+      "size": 1048576,
+      "target_id": "saturn.work_ram_high_1m",
+      "target_offset": 0,
+      "wait_states": 0,
+      "write": true
+    },
+    {
+      "allowed_widths": [
+        1
+      ],
+      "base": 620756992,
+      "exec": false,
+      "master_id": "saturn.cpu_sh2_master",
+      "read": true,
+      "size": 4,
+      "target_id": "board.player_io",
+      "target_offset": 0,
+      "wait_states": 0,
+      "write": true
+    }
+  ],
+  "board_id": "eight-sh2-car-demo",
+  "boot_cpu": "saturn.cpu_sh2_master",
+  "catalog_schema_version": "boothush.catalog.v1",
+  "catalog_sha256": "ee41ea0c4cf1f24e91cbc7a6d9d3f8162cbd986ada2316e61e81b4000e38f313",
+  "description": "Custom BootHush machine",
+  "display_modes": [],
+  "donors": [
+    {
+      "category": "home_console",
+      "donor_id": "saturn",
+      "name": "Sega Saturn",
+      "reference_revision": "NTSC VA1",
+      "region": "NTSC"
+    }
+  ],
+  "excluded_instances": [],
+  "guest_abi": {
+    "player_io": {
+      "cpu": "saturn.cpu_sh2_master",
+      "memory": "saturn.work_ram_high_1m",
+      "offset": 589824,
+      "port": 620756992
+    }
+  },
+  "instances": [
+    {
+      "backend_kind": "helper_bridge",
+      "bus_width_bits": 8,
+      "clock_hz": 28636360,
+      "endianness": "big",
+      "instance_id": "board.player_io",
+      "requires": [],
+      "role": "helper",
+      "timing_model": "bus_clocked"
+    },
+    {
+      "backend_kind": "sh2_core",
+      "bus_width_bits": 32,
+      "clock_hz": 28636360,
+      "endianness": "big",
+      "fidelity_notes": "Developer-defined HD6417604-class SH-2 socket 3 of 8 sharing Saturn Work RAM. It models instruction-boundary software execution, not an eight-CPU physical Saturn.",
+      "hardware_reference": "Virtual Saturn-revision SH-2 expansion socket",
+      "instance_id": "board.saturn_sh2_cpu_2",
+      "is_subfunction": false,
+      "model": "Hitachi SH-2 Cluster CPU 3",
+      "parent_id": "board",
+      "requires": [
+        "saturn.work_ram_high_1m"
+      ],
+      "reset_vector_address": 100663296,
+      "revision": "HD6417604",
+      "role": "sub_cpu",
+      "timing_model": "instruction_boundary",
+      "toolchain_contract": "boothush-asmsh4-v1"
+    },
+    {
+      "backend_kind": "sh2_core",
+      "bus_width_bits": 32,
+      "clock_hz": 28636360,
+      "endianness": "big",
+      "fidelity_notes": "Developer-defined HD6417604-class SH-2 socket 4 of 8 sharing Saturn Work RAM. It models instruction-boundary software execution, not an eight-CPU physical Saturn.",
+      "hardware_reference": "Virtual Saturn-revision SH-2 expansion socket",
+      "instance_id": "board.saturn_sh2_cpu_3",
+      "is_subfunction": false,
+      "model": "Hitachi SH-2 Cluster CPU 4",
+      "parent_id": "board",
+      "requires": [
+        "saturn.work_ram_high_1m"
+      ],
+      "reset_vector_address": 100663296,
+      "revision": "HD6417604",
+      "role": "sub_cpu",
+      "timing_model": "instruction_boundary",
+      "toolchain_contract": "boothush-asmsh4-v1"
+    },
+    {
+      "backend_kind": "sh2_core",
+      "bus_width_bits": 32,
+      "clock_hz": 28636360,
+      "endianness": "big",
+      "fidelity_notes": "Developer-defined HD6417604-class SH-2 socket 5 of 8 sharing Saturn Work RAM. It models instruction-boundary software execution, not an eight-CPU physical Saturn.",
+      "hardware_reference": "Virtual Saturn-revision SH-2 expansion socket",
+      "instance_id": "board.saturn_sh2_cpu_4",
+      "is_subfunction": false,
+      "model": "Hitachi SH-2 Cluster CPU 5",
+      "parent_id": "board",
+      "requires": [
+        "saturn.work_ram_high_1m"
+      ],
+      "reset_vector_address": 100663296,
+      "revision": "HD6417604",
+      "role": "sub_cpu",
+      "timing_model": "instruction_boundary",
+      "toolchain_contract": "boothush-asmsh4-v1"
+    },
+    {
+      "backend_kind": "sh2_core",
+      "bus_width_bits": 32,
+      "clock_hz": 28636360,
+      "endianness": "big",
+      "fidelity_notes": "Developer-defined HD6417604-class SH-2 socket 6 of 8 sharing Saturn Work RAM. It models instruction-boundary software execution, not an eight-CPU physical Saturn.",
+      "hardware_reference": "Virtual Saturn-revision SH-2 expansion socket",
+      "instance_id": "board.saturn_sh2_cpu_5",
+      "is_subfunction": false,
+      "model": "Hitachi SH-2 Cluster CPU 6",
+      "parent_id": "board",
+      "requires": [
+        "saturn.work_ram_high_1m"
+      ],
+      "reset_vector_address": 100663296,
+      "revision": "HD6417604",
+      "role": "sub_cpu",
+      "timing_model": "instruction_boundary",
+      "toolchain_contract": "boothush-asmsh4-v1"
+    },
+    {
+      "backend_kind": "sh2_core",
+      "bus_width_bits": 32,
+      "clock_hz": 28636360,
+      "endianness": "big",
+      "fidelity_notes": "Developer-defined HD6417604-class SH-2 socket 7 of 8 sharing Saturn Work RAM. It models instruction-boundary software execution, not an eight-CPU physical Saturn.",
+      "hardware_reference": "Virtual Saturn-revision SH-2 expansion socket",
+      "instance_id": "board.saturn_sh2_cpu_6",
+      "is_subfunction": false,
+      "model": "Hitachi SH-2 Cluster CPU 7",
+      "parent_id": "board",
+      "requires": [
+        "saturn.work_ram_high_1m"
+      ],
+      "reset_vector_address": 100663296,
+      "revision": "HD6417604",
+      "role": "sub_cpu",
+      "timing_model": "instruction_boundary",
+      "toolchain_contract": "boothush-asmsh4-v1"
+    },
+    {
+      "backend_kind": "sh2_core",
+      "bus_width_bits": 32,
+      "clock_hz": 28636360,
+      "endianness": "big",
+      "fidelity_notes": "Developer-defined HD6417604-class SH-2 socket 8 of 8 sharing Saturn Work RAM. It models instruction-boundary software execution, not an eight-CPU physical Saturn.",
+      "hardware_reference": "Virtual Saturn-revision SH-2 expansion socket",
+      "instance_id": "board.saturn_sh2_cpu_7",
+      "is_subfunction": false,
+      "model": "Hitachi SH-2 Cluster CPU 8",
+      "parent_id": "board",
+      "requires": [
+        "saturn.work_ram_high_1m"
+      ],
+      "reset_vector_address": 100663296,
+      "revision": "HD6417604",
+      "role": "sub_cpu",
+      "timing_model": "instruction_boundary",
+      "toolchain_contract": "boothush-asmsh4-v1"
+    },
+    {
+      "backend_kind": "sh2_core",
+      "bus_width_bits": 32,
+      "clock_hz": 28636360,
+      "donor_id": "saturn",
+      "donor_revision": "NTSC VA1",
+      "endianness": "big",
+      "fidelity_notes": "Hitachi SH-2 32-bit BE RISC core (Master Saturn CPU).",
+      "hardware_reference": "28.64 MHz SH-2 Master (physical package #1)",
+      "instance_id": "saturn.cpu_sh2_master",
+      "is_subfunction": false,
+      "model": "Hitachi SH-2 Master",
+      "parent_id": "saturn",
+      "requires": [
+        "saturn.work_ram_high_1m"
+      ],
+      "reset_vector_address": 100663296,
+      "revision": "HD6417604",
+      "role": "cpu",
+      "timing_model": "instruction_boundary",
+      "toolchain_contract": "boothush-asmsh4-v1"
+    },
+    {
+      "backend_kind": "sh2_core",
+      "bus_width_bits": 32,
+      "clock_hz": 28636360,
+      "donor_id": "saturn",
+      "donor_revision": "NTSC VA1",
+      "endianness": "big",
+      "fidelity_notes": "Hitachi SH-2 32-bit BE RISC core (Slave Saturn CPU).",
+      "hardware_reference": "28.64 MHz SH-2 Slave (physical package #2)",
+      "instance_id": "saturn.cpu_sh2_slave",
+      "is_subfunction": false,
+      "model": "Hitachi SH-2 Slave",
+      "parent_id": "saturn",
+      "requires": [
+        "saturn.work_ram_high_1m"
+      ],
+      "reset_vector_address": 100663296,
+      "revision": "HD6417604",
+      "role": "sub_cpu",
+      "timing_model": "instruction_boundary",
+      "toolchain_contract": "boothush-asmsh4-v1"
+    },
+    {
+      "backend_kind": "memory_bank",
+      "bus_width_bits": 32,
+      "capacity_bytes": 1048576,
+      "clock_hz": 0,
+      "donor_id": "saturn",
+      "donor_revision": "NTSC VA1",
+      "endianness": "big",
+      "fidelity_notes": "",
+      "hardware_reference": "1 MiB fast Work RAM High",
+      "instance_id": "saturn.work_ram_high_1m",
+      "is_subfunction": false,
+      "memory_mode": "stock",
+      "model": "Saturn Work RAM High",
+      "parent_id": "saturn",
+      "physical_chip_count": 2,
+      "physical_layout_resolved": true,
+      "requires": [],
+      "revision": "1 MiB SDRAM",
+      "role": "memory",
+      "timing_model": "bus_clocked",
+      "usable_bytes": 1048576
+    }
+  ],
+  "lock_sha256": "12b79e395b053faf0eb7694cfe29e62fd4bf7acc25fb7ba0e1a65b663664611b",
+  "output_contracts": {},
+  "primary_cpu": "saturn.cpu_sh2_master",
+  "routes": [],
+  "schema_version": "boothush.board_lock.v1",
+  "selection_policy": {
+    "base_sha256": "5fc0c48181e73b6df87995b4cf8775822123087939ff4d2e3d3a6aeb0111035c",
+    "wiring": "explicit"
+  },
+  "timing_model": "rational_exact_u128"
+}

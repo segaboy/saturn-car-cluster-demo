@@ -1,0 +1,29 @@
+{
+  "schema_version": "saturn-car-cluster.assets.v1",
+  "requires_external_media": false,
+  "groups": [
+    {
+      "id": "procedural-car",
+      "source": "src/main/demo.py",
+      "generator": "draw_scene_rgb332 and car surface builders",
+      "license": "GPL-3.0-or-later",
+      "redistributable": true,
+      "origin": "Original generated geometry and RGB material textures"
+    },
+    {
+      "id": "procedural-alpine-environment",
+      "source": "src/main/demo.py",
+      "generator": "sky, terrain, trail, rock, shrub and pine routines",
+      "license": "GPL-3.0-or-later",
+      "redistributable": true,
+      "origin": "Original deterministic procedural scene data"
+    },
+    {
+      "id": "diagnostic-font",
+      "source": "assets/diagnostic_font.py",
+      "license": "GPL-3.0-or-later",
+      "redistributable": true,
+      "origin": "BootHush original diagnostic lettering; see NOTICE.md"
+    }
+  ]
+}

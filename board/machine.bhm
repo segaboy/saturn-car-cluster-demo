@@ -1,0 +1,35 @@
+{
+  "schema_version": "boothush.machine.v1",
+  "base": "base.lock.json",
+  "base_sha256": "5fc0c48181e73b6df87995b4cf8775822123087939ff4d2e3d3a6aeb0111035c",
+  "board_id": "eight-sh2-car-demo",
+  "hardware": [
+    "saturn.cpu_sh2_master",
+    "saturn.cpu_sh2_slave",
+    "board.saturn_sh2_cpu_2",
+    "board.saturn_sh2_cpu_3",
+    "board.saturn_sh2_cpu_4",
+    "board.saturn_sh2_cpu_5",
+    "board.saturn_sh2_cpu_6",
+    "board.saturn_sh2_cpu_7",
+    "saturn.work_ram_high_1m"
+  ],
+  "boot_cpu": "saturn.cpu_sh2_master",
+  "wiring": "explicit",
+  "windows": [
+    {"cpu": "saturn.cpu_sh2_master", "target": "saturn.work_ram_high_1m", "base": 100663296, "size": 1048576, "access": "rwx", "widths": [1, 2, 4]},
+    {"cpu": "saturn.cpu_sh2_slave", "target": "saturn.work_ram_high_1m", "base": 100663296, "size": 1048576, "access": "rwx", "widths": [1, 2, 4]},
+    {"cpu": "board.saturn_sh2_cpu_2", "target": "saturn.work_ram_high_1m", "base": 100663296, "size": 1048576, "access": "rwx", "widths": [1, 2, 4]},
+    {"cpu": "board.saturn_sh2_cpu_3", "target": "saturn.work_ram_high_1m", "base": 100663296, "size": 1048576, "access": "rwx", "widths": [1, 2, 4]},
+    {"cpu": "board.saturn_sh2_cpu_4", "target": "saturn.work_ram_high_1m", "base": 100663296, "size": 1048576, "access": "rwx", "widths": [1, 2, 4]},
+    {"cpu": "board.saturn_sh2_cpu_5", "target": "saturn.work_ram_high_1m", "base": 100663296, "size": 1048576, "access": "rwx", "widths": [1, 2, 4]},
+    {"cpu": "board.saturn_sh2_cpu_6", "target": "saturn.work_ram_high_1m", "base": 100663296, "size": 1048576, "access": "rwx", "widths": [1, 2, 4]},
+    {"cpu": "board.saturn_sh2_cpu_7", "target": "saturn.work_ram_high_1m", "base": 100663296, "size": 1048576, "access": "rwx", "widths": [1, 2, 4]}
+  ],
+  "player": {
+    "cpu": "saturn.cpu_sh2_master",
+    "memory": "saturn.work_ram_high_1m",
+    "offset": 589824,
+    "port": 620756992
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "schema_version": "boothush.project-lock.v1",
+  "game_id": "org.segaboy.saturn-car-cluster-demo",
+  "minimum_boothush_revision": null,
+  "boothush_dependency": {
+    "repository": "https://github.com/segaboy/boothush.git",
+    "base_revision": "f521d438c5d39603c2373e26a85c2ae6bc4c7b1b",
+    "base_revision_status": "publicly_retrievable_ancestor_of_origin_main",
+    "required_changes": [
+      "idea0002 v18 eight-SH-2 shared-RAM cluster validation",
+      "deterministic --until-publication stop and Python SDK support"
+    ],
+    "patch": {
+      "path": "patches/boothush-saturn-car-v18.patch",
+      "sha256": "90050166ab83113163da7f2dec64421609af503ee4b27c34e4b4a85de5f8cb3a"
+    },
+    "availability": "pending_retrievable_engine_commit",
+    "claim": "This project was tested only with the recorded base plus the reviewed patch. No upstream BootHush commit is claimed to contain the patch."
+  },
+  "guide_revision": {
+    "boothush_revision": "f521d438c5d39603c2373e26a85c2ae6bc4c7b1b",
+    "files": {
+      "docs/project-layout.md": "fe1da4547169e8b4b30cea455d224c5ee60c77b24a74b5a4376fd91bc41459d1",
+      "docs/game-development.md": "d8cffdd64336d6e909310fc3c6ea0564b0a12feb4fa98d0c571cda1dab0daeb9",
+      "docs/workspace-AGENTS.md": "a7377539e88b65041b599a2cba005a3953adf7e26d372555723371afddb06385",
+      "docs/project.schema.json": "80ad57657f74a1c89eabfc3a227539df42d2de245c5ff9797275f2f587170798",
+      "examples/project_paths.py": "419421ccb6dbb33605f7b03ea112661018a9d4ef051d1e90485423bed97f1abe"
+    }
+  },
+  "board": {
+    "board_id": "eight-sh2-car-demo",
+    "base_board_id": "idea0002-full-v18",
+    "machine": "board/machine.bhm",
+    "machine_file_sha256": "1da8e9b3d03614fd0bd48f8a2fd60b16f30732d4d9ce87b8c9be3032c0d78ba1",
+    "base_lock": "board/base.lock.json",
+    "base_lock_file_sha256": "5a4db9b6667ea7aed3930f25900ae36a5722c0bfa9a41eb2a43ef4b545d3f5db",
+    "base_lock_sha256": "5fc0c48181e73b6df87995b4cf8775822123087939ff4d2e3d3a6aeb0111035c",
+    "resolved_lock": "board/board.lock.json",
+    "resolved_lock_file_sha256": "7630be4e87187fffda81825a9f531663c5eb1d47bbbe54ff49a87c08825a5b5b2",
+    "effective_lock_sha256": "12b79e395b053faf0eb7694cfe29e62fd4bf7acc25fb7ba0e1a65b663664611b",
+    "catalog_file_sha256": "3d67963972b13201355696af9c29bba33c4f3a31bfd7fed0259f0982e4dc35ed",
+    "selection_file_sha256": "a3bd0a3349ac3495f5f14c879bd5d82901c2bfe8fe3a52c2d8db16d90412342b"
+  },
+  "tested_engine_build": {
+    "platform": "linux-x86_64/WSL",
+    "toolchain": "Makefile.linux g++",
+    "executable_sha256": "9f51a9fd44c962d5c7eccc5c7c35da1176c859e94251509936f14610158860d5",
+    "sdk_sha256": "fa34e77e72e56810ae485edf9ead9daa5a0d2a2fe80d136ac1ebeaca19c2f33",
+    "build_command": "make -f Makefile.linux -j4 BOOTHUSH_GUEST_ONLY=ON OUT=out/linux-sh2 all board-api",
+    "v18_lock_sha256": "5fc0c48181e73b6df87995b4cf8775822123087939ff4d2e3d3a6aeb0111035c",
+    "validation": [
+      "v18 lock regeneration and contract",
+      "SDK publication-stop argument rejection",
+      "first-publication stop"
+    ]
+  },
+  "tested_prepare_script": {
+    "base_source": "public github clone",
+    "command": "python3 -B tools/prepare_boothush.py <external-boothush-path> --build",
+    "executable_sha256": "3f434a5172da6ec73350e9f9da4b87817cb6bb08f3fd8412eac0a3cb0db8b90f",
+    "sdk_sha256": "7ddd6219f90e7311d6e564b722681075d9ced33b0299fe0d8aafc151ed71a62d",
+    "smoke_capture": "1 frame at 31.40716340864457 modeled fps"
+  },
+  "expected_demo_result": {
+    "max_guest_frame_ns": 31839870,
+    "minimum_modeled_fps": 31.40716340864457,
+    "ticks_completed": 3579381,
+    "worker_count": 8
+  },
+  "tested_capture": {
+    "path_below_boothush_builds": "org.segaboy.saturn-car-cluster-demo/final-capture",
+    "frame_count": 90,
+    "native_frame_count": 90,
+    "dashboard_frame_count": 90,
+    "video_resolution": [1280, 720],
+    "video_fps": 30,
+    "video_codec": "h264",
+    "video_sha256": "36cfd93c836bbe783ec5badcb6600a066ce1449fcf4dc43c4378151394dc0844",
+    "capture_receipt_sha256": "aaab4ec6f018b992f7fcd586d4a2768f120d9627322c10fd37e9e1d8f23abfa0",
+    "ffprobe": "h264/yuv420p, 1280x720, 30/1, 90 frames, 3.0 seconds"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": "boothush.project.v1",
+  "game_id": "org.segaboy.saturn-car-cluster-demo",
+  "title": "Saturn Car Cluster Demo",
+  "version": "0.1.0",
+  "requires_original_media": false,
+  "machine": {
+    "kind": "bhm",
+    "path": "board/machine.bhm"
+  },
+  "build": "tools/game.py"
+}
